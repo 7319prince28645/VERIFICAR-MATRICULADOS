@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificador de Matrícula SENATI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            min-height: 150px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .result-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            background: #f9f9f9;
+        }
+
+        .result-item.matriculado {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .result-item.no-matriculado {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+
+        .result-item.error {
+            border-left-color: #ff9800;
+            background: #fff3e0;
+        }
+
+        .result-id {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .result-message {
+            color: #666;
+        }
+
+        .summary {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .summary h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .summary-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Verificador de Matrícula SENATI</h1>
+        <p class="subtitle">Verifica si los alumnos están matriculados en el período especificado</p>
+
+        <form id="verificarForm">
+            <div class="form-group">
+                <label for="periodo">Período (ej: 202610, 202620)</label>
+                <input 
+                    type="text" 
+                    id="periodo" 
+                    name="periodo" 
+                    placeholder="202610"
+                    pattern="\d{6}"
+                    required
+                >
+                <div class="help-text">Ingrese el período en formato de 6 dígitos (año + semestre)</div>
+            </div>
+
+            <div class="form-group">
+                <label for="ids">IDs de Alumnos (uno por línea)</label>
+                <textarea 
+                    id="ids" 
+                    name="ids" 
+                    placeholder="Ingrese los IDs, uno por línea:&#10;12345678&#10;87654321&#10;11223344"
+                    required
+                ></textarea>
+                <div class="help-text">Ingrese cada ID en una línea separada</div>
+            </div>
+
+            <button type="submit" id="verificarBtn">Verificar Matrículas</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 15px;">Verificando matrículas, por favor espere...</p>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Resultados</h2>
+            <div id="resultadosLista"></div>
+            <div class="summary" id="summary"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('verificarForm');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const verificarBtn = document.getElementById('verificarBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const periodo = document.getElementById('periodo').value.trim();
+            const idsText = document.getElementById('ids').value.trim();
+
+            if (!periodo || !/^\d{6}$/.test(periodo)) {
+                alert('Por favor ingrese un período válido (6 dígitos)');
+                return;
+            }
+
+            if (!idsText) {
+                alert('Por favor ingrese al menos un ID');
+                return;
+            }
+
+            const ids = idsText.split('\n')
+                .map(id => id.trim())
+                .filter(id => id.length > 0);
+
+            if (ids.length === 0) {
+                alert('Por favor ingrese al menos un ID válido');
+                return;
+            }
+
+            // Mostrar loading
+            loading.classList.add('active');
+            results.classList.remove('active');
+            verificarBtn.disabled = true;
+
+            try {
+                // Limpiar resultados anteriores
+                resultadosLista.innerHTML = '';
+                results.classList.add('active');
+                
+                let matriculados = 0;
+                let noMatriculados = 0;
+                let errores = 0;
+                
+                // Usar fetch con streaming para recibir resultados en tiempo real
+                const response = await fetch('/verificar', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ ids, periodo })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Error al iniciar verificación');
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) {
+                        loading.classList.remove('active');
+                        verificarBtn.disabled = false;
+                        break;
+                    }
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.substring(6));
+                                
+                                if (data.tipo === 'finalizado') {
+                                    loading.classList.remove('active');
+                                    verificarBtn.disabled = false;
+                                    actualizarResumen(matriculados, noMatriculados, errores);
+                                    return;
+                                }
+                                
+                                if (data.error) {
+                                    alert('Error: ' + data.error);
+                                    loading.classList.remove('active');
+                                    verificarBtn.disabled = false;
+                                    return;
+                                }
+                                
+                                // Agregar resultado en tiempo real
+                                agregarResultado(data, periodo);
+                                
+                                if (data.error) {
+                                    errores++;
+                                } else if (data.matriculado) {
+                                    matriculados++;
+                                } else {
+                                    noMatriculados++;
+                                }
+                                
+                                // Actualizar resumen cada vez
+                                actualizarResumen(matriculados, noMatriculados, errores);
+                            } catch (e) {
+                                console.error('Error al parsear datos:', e);
+                            }
+                        }
+                    }
+                }
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+                console.error('Error:', error);
+                loading.classList.remove('active');
+                verificarBtn.disabled = false;
+            }
+        });
+
+        function agregarResultado(resultado, periodo) {
+            const resultadosLista = document.getElementById('resultadosLista');
+            
+            const item = document.createElement('div');
+            item.className = 'result-item';
+
+            if (resultado.error) {
+                item.classList.add('error');
+            } else if (resultado.matriculado) {
+                item.classList.add('matriculado');
+            } else {
+                item.classList.add('no-matriculado');
+            }
+
+            item.innerHTML = `
+                <div class="result-id">ID: ${resultado.id}</div>
+                <div class="result-message">${resultado.mensaje}</div>
+            `;
+
+            resultadosLista.appendChild(item);
+            
+            // Scroll automático al último resultado
+            item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        function actualizarResumen(matriculados, noMatriculados, errores) {
+            const summary = document.getElementById('summary');
+            summary.innerHTML = `
+                <h3>Resumen</h3>
+                <div class="summary-stats">
+                    <div class="stat">
+                        <div class="stat-number" style="color: #4caf50;">${matriculados}</div>
+                        <div class="stat-label">Matriculados</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number" style="color: #f44336;">${noMatriculados}</div>
+                        <div class="stat-label">No Matriculados</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number" style="color: #ff9800;">${errores}</div>
+                        <div class="stat-label">Errores</div>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
+
